@@ -1,0 +1,43 @@
+import os
+import requests
+from urllib.parse import urlparse
+import sys
+
+def get_image_filename(url):
+    parsed_url = urlparse(url)
+    filename = os.path.basename(parsed_url.path)
+    if not filename or '.' not in filename:
+        # Generate a filename if not present or lacks extension
+        filename = f"image_{abs(hash(url))}.jpg"
+    return filename
+
+def fetch_image(url, save_dir="Fetched_Images"):
+    try:
+        response = requests.get(url, stream=True)
+        response.raise_for_status()  # will raise HTTPError for bad status
+    except requests.exceptions.RequestException as e:
+        print(f"Sorry, could not fetch the image. Reason: {e}")
+        return
+
+    os.makedirs(save_dir, exist_ok=True)
+    filename = get_image_filename(url)
+    save_path = os.path.join(save_dir, filename)
+
+    try:
+        with open(save_path, "wb") as f:
+            for chunk in response.iter_content(1024):
+                f.write(chunk)
+        print(f"Image has been saved as {save_path}")
+    except Exception as e:
+        print(f"Could not save the image. Reason: {e}")
+
+def main():
+    print("Welcome to the Ubuntu-Inspired Image Fetcher!")
+    url = input("Please enter the URL of an image to fetch: ").strip()
+    if not url:
+        print("No URL provided. Exiting respectfully.")
+        sys.exit(1)
+    fetch_image(url)
+
+if __name__ == "__main__":
+    main()
